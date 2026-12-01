@@ -4,6 +4,8 @@ import { useState, useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
+import { FileDown } from "lucide-react";
+import { downloadCsv } from "@/lib/csv";
 import { formatDate, initials } from "@/lib/utils";
 import {
   Alert,
@@ -34,6 +36,7 @@ type StudentRow = {
 type AttendanceStatus = "present" | "absent" | "late" | "excused";
 
 type MarkedStudent = StudentRow & { status: AttendanceStatus };
+type ExportStudent = StudentRow & { status: AttendanceStatus | "not_marked" };
 
 const statusClasses: Record<AttendanceStatus | "none", string> = {
   present:
@@ -47,6 +50,7 @@ const statusClasses: Record<AttendanceStatus | "none", string> = {
 export function AdminAttendanceClient({
   locale,
   sessions,
+  students,
   markedStudents,
   selectedSession,
   hasError,
@@ -54,6 +58,7 @@ export function AdminAttendanceClient({
 }: {
   locale: string;
   sessions: SessionRow[];
+  students: ExportStudent[];
   markedStudents: MarkedStudent[];
   selectedSession: SessionRow | null;
   hasError: boolean;
@@ -74,15 +79,63 @@ export function AdminAttendanceClient({
     router.push(`?${params.toString()}`);
   }
 
+  function handleExportCsv() {
+    if (!selectedSession) return;
+
+    // Same field style as the student import template (full_name + student_code),
+    // with the attendance/session columns appended. Values stay raw so the file
+    // can be fed back into an importer later.
+    const rows: Array<Array<string | number>> = [
+      [
+        t("exportNo"),
+        t("exportStudent"),
+        t("exportStudentId"),
+        t("exportStatus"),
+        t("exportSessionTitle"),
+        t("exportSessionDate"),
+      ],
+      ...students.map((student, index) => [
+        index + 1,
+        student.full_name,
+        student.student_code,
+        student.status,
+        selectedSession.title,
+        selectedSession.session_date,
+      ]),
+    ];
+
+    const slug = selectedSession.title
+      .trim()
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-+|-+$/g, "") || "session";
+
+    downloadCsv(
+      `attendance-${slug}-${selectedSession.session_date}.csv`,
+      rows,
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={t("title")}
         description={t("subtitle")}
         action={
-          <Link href="/admin" className={buttonSecondary}>
-            {t("backToAdmin")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/admin" className={buttonSecondary}>
+              {t("backToAdmin")}
+            </Link>
+            {selectedSession ? (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-500/20 dark:text-emerald-200"
+              >
+                <FileDown className="size-4" aria-hidden="true" />
+                {t("exportCsv")}
+              </button>
+            ) : null}
+          </div>
         }
       />
 

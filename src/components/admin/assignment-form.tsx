@@ -11,6 +11,7 @@ const initialState: AssignmentFormState = { status: "idle" };
 
 export type AssignmentFormValues = {
   id?: string;
+  session_id?: string;
   title?: string;
   description?: string;
   rubric?: string;
@@ -33,10 +34,14 @@ export function AssignmentForm({
   locale,
   mode,
   assignment,
+  sessions,
+  defaultSessionId,
 }: {
   locale: string;
   mode: "create" | "edit";
   assignment?: AssignmentFormValues;
+  sessions: Array<{ id: string; title: string }>;
+  defaultSessionId?: string;
 }) {
   const t = useTranslations("admin.assignments");
   const te = useTranslations("admin.assignment");
@@ -55,6 +60,28 @@ export function AssignmentForm({
       <form action={formAction} className="space-y-4 p-5">
         <input type="hidden" name="locale" value={locale} />
         {assignment?.id ? <input type="hidden" name="assignment_id" value={assignment.id} /> : null}
+
+        <div>
+          <label htmlFor={`${idPrefix}-session`} className={labelClass}>
+            {t("sessionLabel")}
+          </label>
+          <select
+            id={`${idPrefix}-session`}
+            name="session_id"
+            required
+            defaultValue={assignment?.session_id ?? defaultSessionId ?? ""}
+            className={inputClass}
+          >
+            <option value="" disabled>
+              {t("selectSession")}
+            </option>
+            {sessions.map((session) => (
+              <option key={session.id} value={session.id}>
+                {session.title}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div>
           <label htmlFor={`${idPrefix}-title`} className={labelClass}>

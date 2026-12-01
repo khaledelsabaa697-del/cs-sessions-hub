@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { AssignmentForm } from "@/components/admin/assignment-form";
 import { AttendanceForm } from "@/components/admin/attendance-form";
 import { CsvDownloadButton } from "@/components/admin/csv-download-button";
 import { DeleteSessionForm } from "@/components/admin/delete-session-form";
@@ -107,6 +108,16 @@ export default async function AdminSessionPage({ params }: { params: Promise<{ l
       {hasError ? <Alert>{tc("errorBody")}</Alert> : null}
 
       <AttendanceForm locale={locale} sessionId={session.id} students={students} existing={existing} />
+
+      <div className="space-y-3">
+        <p className="caption-code">{t("assignmentsCaption")}</p>
+        <AssignmentForm
+          locale={locale}
+          mode="create"
+          defaultSessionId={session.id}
+          sessions={((sessionsResult.data ?? []) as AdminSessionRow[]).map((row) => ({ id: row.id, title: row.title }))}
+        />
+      </div>
 
       <MaterialsPanel locale={locale} sessionId={session.id} materials={materialsResult.data ?? []} />
 

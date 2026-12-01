@@ -16,15 +16,20 @@ export function ThemeToggle() {
   }, []);
 
   function toggle() {
-    const next = !dark;
+    // Read the applied theme, not the mount-time state: a locale change can
+    // remount this component before its effect has corrected local state.
+    const next = !document.documentElement.classList.contains("dark");
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
     document.documentElement.style.colorScheme = next ? "dark" : "light";
+
+    const value = next ? "dark" : "light";
     try {
-      localStorage.setItem("theme", next ? "dark" : "light");
+      localStorage.setItem("theme", value);
     } catch {
-      // storage may be blocked; class still applies for this page
+      // storage may be blocked; the cookie below still survives locale changes
     }
+    document.cookie = `cs-theme=${value};path=/;max-age=31536000;samesite=lax`;
   }
 
   return (

@@ -193,6 +193,7 @@ async function main() {
   const assignments = [
     {
       title: "Assignment 1 · Sum of two numbers",
+      session_id: sessionIds[0],
       description:
         "Read two integers from standard input and print their sum on a single line. Follow the exact output format.",
       rubric:
@@ -203,6 +204,7 @@ async function main() {
     },
     {
       title: "Assignment 2 · Even or odd",
+      session_id: sessionIds[1],
       description:
         "Read one integer and print \"Even\" if it is divisible by 2, otherwise print \"Odd\". Use an if/else statement.",
       rubric:

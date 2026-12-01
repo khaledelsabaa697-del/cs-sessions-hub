@@ -19,6 +19,7 @@ export const maxDuration = 60;
 
 type AssignmentRow = {
   id: string;
+  session_id: string;
   title: string;
   description: string;
   rubric: string;
@@ -61,11 +62,11 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
 
   const supabase = await createClient();
 
-  const [assignmentResult, submissionsResult, overviewResult, similarityResult] = await Promise.all([
+  const [assignmentResult, submissionsResult, overviewResult, similarityResult, sessionsResult] = await Promise.all([
     supabase
       .from("assignments")
       .select(
-        "id, title, description, rubric, expected_output, deadline, max_score, allow_resubmit, similarity_checked_at, allowed_submission_types",
+        "id, session_id, title, description, rubric, expected_output, deadline, max_score, allow_resubmit, similarity_checked_at, allowed_submission_types",
       )
       .eq("id", parsedId.data)
       .maybeSingle()
@@ -82,6 +83,11 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
       .returns<SubmissionRow[]>(),
     supabase.rpc("admin_assignment_overview"),
     supabase.rpc("admin_similarity_pairs", { p_assignment: parsedId.data }),
+    supabase
+      .from("sessions")
+      .select("id, title")
+      .order("session_date", { ascending: false })
+      .returns<Array<{ id: string; title: string }>>(),
   ]);
 
   const assignment = assignmentResult.data;
@@ -250,8 +256,10 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
         <AssignmentForm
           locale={locale}
           mode="edit"
+          sessions={sessionsResult.data ?? []}
           assignment={{
             id: assignment.id,
+            session_id: assignment.session_id,
             title: assignment.title,
             description: assignment.description,
             rubric: assignment.rubric,

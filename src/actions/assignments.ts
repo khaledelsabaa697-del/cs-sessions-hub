@@ -25,12 +25,14 @@ async function isCurrentUserStaff(): Promise<boolean> {
 
 function parseAssignmentForm(formData: FormData) {
   return assignmentSchema.safeParse({
+    session_id: String(formData.get("session_id") ?? ""),
     title: String(formData.get("title") ?? ""),
     description: String(formData.get("description") ?? ""),
     rubric: String(formData.get("rubric") ?? ""),
     expected_output: String(formData.get("expected_output") ?? ""),
     max_score: formData.get("max_score") ?? 100,
     allow_resubmit: formData.get("allow_resubmit") === "on",
+    allowed_submission_types: String(formData.get("allowed_submission_types") ?? "both"),
   });
 }
 
@@ -51,11 +53,13 @@ export async function createAssignmentAction(
     return {
       status: "error",
       error: t(
-        field === "title"
-          ? "errors.title"
-          : field === "max_score"
-            ? "errors.maxScore"
-            : "errors.invalid",
+        field === "session_id"
+          ? "errors.session"
+          : field === "title"
+            ? "errors.title"
+            : field === "max_score"
+              ? "errors.maxScore"
+              : "errors.invalid",
       ),
     };
   }
@@ -70,6 +74,7 @@ export async function createAssignmentAction(
   const { data, error } = await supabase
     .from("assignments")
     .insert({
+      session_id: parsed.data.session_id,
       title: parsed.data.title,
       description: parsed.data.description,
       rubric: parsed.data.rubric,
@@ -77,6 +82,7 @@ export async function createAssignmentAction(
       max_score: parsed.data.max_score,
       deadline: deadline.iso,
       allow_resubmit: parsed.data.allow_resubmit,
+      allowed_submission_types: parsed.data.allowed_submission_types,
       created_by: profile?.id ?? null,
     })
     .select("id")
@@ -89,6 +95,7 @@ export async function createAssignmentAction(
   }
 
   revalidatePath(`/${locale}/admin/assignments`);
+  revalidatePath(`/${locale}/admin/sessions/${parsed.data.session_id}`);
   revalidatePath(`/${locale}/admin`);
   revalidatePath(`/${locale}/assignments`);
 
@@ -121,6 +128,7 @@ export async function updateAssignmentAction(
   const { error } = await supabase
     .from("assignments")
     .update({
+      session_id: parsed.data.session_id,
       title: parsed.data.title,
       description: parsed.data.description,
       rubric: parsed.data.rubric,
@@ -128,6 +136,7 @@ export async function updateAssignmentAction(
       max_score: parsed.data.max_score,
       deadline: deadline.iso,
       allow_resubmit: parsed.data.allow_resubmit,
+      allowed_submission_types: parsed.data.allowed_submission_types,
     })
     .eq("id", assignmentId.data);
 

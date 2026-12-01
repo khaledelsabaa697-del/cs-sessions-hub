@@ -5,6 +5,7 @@ import { toLocale } from "@/lib/locale";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
 import { AdminAttendanceClient } from "../admin-attendance-client";
+import type { AttendanceStatus } from "@/lib/types";
 
 type SessionRow = {
   id: string;
@@ -96,6 +97,12 @@ export default async function AdminAttendancePage({
 
   const markedStudents = [...presentStudents, ...lateStudents, ...absentStudents];
 
+  // Full roster (not just the marked ones) is needed for CSV export.
+  const students = allStudents.map((student) => ({
+    ...student,
+    status: (statusByStudent.get(student.id) ?? "not_marked") as AttendanceStatus | "not_marked",
+  }));
+
   // Log real errors in development for debugging
   if (process.env.NODE_ENV !== "production") {
     if (sessionsResult.error) console.error("[AdminAttendance] sessions query error:", sessionsResult.error);
@@ -116,6 +123,7 @@ export default async function AdminAttendancePage({
     <AdminAttendanceClient
       locale={locale}
       sessions={sessions}
+      students={students}
       markedStudents={markedStudents}
       selectedSession={selectedSession}
       hasError={hasError}

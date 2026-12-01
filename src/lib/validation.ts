@@ -100,6 +100,7 @@ export const textSubmissionSchema = z.object({
 });
 
 export const assignmentSchema = z.object({
+  session_id: idSchema,
   title: z.string().trim().min(3).max(160),
   description: z.string().trim().max(4000),
   rubric: z.string().trim().max(4000),
