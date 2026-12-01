@@ -5,6 +5,7 @@ import { toLocale } from "@/lib/locale";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils";
 import { AttendanceForm } from "@/components/admin/attendance-form";
+import { HrAttendanceExportButton } from "@/components/hr/hr-attendance-export-button";
 import { HrSessionSelect } from "@/components/hr/hr-session-select";
 import { Alert, Card, CardHeader, PageHeader, buttonSecondary } from "@/components/ui";
 import type { AttendanceStatus } from "@/lib/types";
@@ -94,9 +95,16 @@ export default async function HrAttendancePage({
         title={t("title")}
         description={tSession("attendanceSubtitle")}
         action={
-          <Link href="/hr" className={buttonSecondary}>
-            {t("backToAdmin")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/hr" className={buttonSecondary}>
+              {t("backToAdmin")}
+            </Link>
+            <HrAttendanceExportButton
+              students={students}
+              existing={existing}
+              session={selectedSession}
+            />
+          </div>
         }
       />
 
