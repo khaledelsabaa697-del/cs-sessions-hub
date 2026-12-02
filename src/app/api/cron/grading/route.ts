@@ -9,13 +9,7 @@ function authorized(request: NextRequest): boolean {
   const secret = (process.env.CRON_SECRET ?? "").trim();
   if (!secret) return false;
   const header = request.headers.get("authorization") ?? "";
-  const customHeader = request.headers.get("x-cron-secret") ?? "";
-  console.log("[cron] secret:", secret);
-  console.log("[cron] header:", header);
-  console.log("[cron] customHeader:", customHeader);
-  console.log("[cron] match (auth):", header === `Bearer ${secret}`);
-  console.log("[cron] match (custom):", customHeader === secret);
-  return header === `Bearer ${secret}` || customHeader === secret;
+  return header === `Bearer ${secret}`;
 }
 
 async function handle(request: NextRequest) {
