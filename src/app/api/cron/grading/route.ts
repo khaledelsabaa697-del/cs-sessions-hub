@@ -9,6 +9,9 @@ function authorized(request: NextRequest): boolean {
   const secret = (process.env.CRON_SECRET ?? "").trim();
   if (!secret) return false;
   const header = request.headers.get("authorization") ?? "";
+  console.log("[cron] secret:", secret);
+  console.log("[cron] header:", header);
+  console.log("[cron] match:", header === `Bearer ${secret}`);
   return header === `Bearer ${secret}`;
 }
 
