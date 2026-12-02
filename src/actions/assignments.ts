@@ -7,6 +7,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { toLocale } from "@/lib/locale";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logStaffActionAction } from "@/actions/audit";
 import {
   assignmentSchema,
   idSchema,
@@ -226,12 +227,14 @@ export async function reviewSubmissionAction(
 
   const { data: submission, error: lookupError } = await supabase
     .from("submissions")
-    .select("id, assignment_id, assignments(max_score)")
+    .select("id, assignment_id, final_score, status, assignments(max_score)")
     .eq("id", parsed.data.submission_id)
     .maybeSingle()
     .returns<{
       id: string;
       assignment_id: string;
+      final_score: number | string | null;
+      status: string;
       assignments: { max_score: number | string } | null;
     } | null>();
 
@@ -262,6 +265,17 @@ export async function reviewSubmissionAction(
     console.error("reviewSubmissionAction failed:", error.message);
     return { status: "error", error: t("errors.saveFailed") };
   }
+
+  await logStaffActionAction("submissions", submission.id, "update", {
+    final_score: submission.final_score,
+    status: submission.status,
+  }, {
+    final_score: score,
+    status: parsed.data.status,
+    graded_by: "teacher",
+    graded_at: now,
+    reviewed_at: now,
+  });
 
   revalidatePath(`/${locale}/admin/assignments/${submission.assignment_id}`);
   revalidatePath(

@@ -9,6 +9,7 @@ import {
   ChevronDown,
   FileCode2,
   Gauge,
+  History,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -65,6 +66,7 @@ export function SiteHeader({ profile }: { profile: Profile }) {
                 { href: "/admin/students", label: t("students"), icon: Users },
                 { href: "/admin/analytics", label: t("analytics"), icon: BarChart3 },
                 { href: "/admin/points", label: t("points"), icon: Star },
+                { href: "/admin/audit", label: t("auditLog"), icon: History },
               ]
             : [{ href: "/admin/analytics", label: t("analytics"), icon: BarChart3 }]),
           { href: "/admin/grading", label: t("grading"), icon: BrainCircuit },

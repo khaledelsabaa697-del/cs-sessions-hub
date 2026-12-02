@@ -49,7 +49,8 @@
     "grading": "AI grading",
     "announcements": "Announcements",
     "warnings": "Warnings",
-    "accountMenu": "Account menu"
+    "accountMenu": "Account menu",
+    "auditLog": "Audit log"
   },
   "roles": {
     "admin": "Admin",
@@ -1024,6 +1025,37 @@
         "lookupFailed": "Could not look up students.",
         "insertFailed": "Could not record attendance.",
         "removeFailed": "Could not remove student."
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "subtitle": "Staff actions from the last 7 days, with one-click revert where safe.",
+      "backToAdmin": "Back to overview",
+      "loadError": "Could not load the audit log.",
+      "filtersTitle": "Filters",
+      "filtersHint": "Filter by who made the change and what was changed.",
+      "roleFilter": "Role",
+      "entityFilter": "Area",
+      "allRoles": "All roles",
+      "allEntities": "All areas",
+      "entriesTitle": "Recent actions",
+      "entriesHint": "Only changes that actually changed a value are shown.",
+      "empty": "No staff actions in the last 7 days.",
+      "emptyHint": "Try clearing the filters or check back later.",
+      "unknownActor": "Unknown staff member",
+      "notReversible": "Not reversible",
+      "reverted": "Reverted",
+      "revert": "Revert",
+      "reverting": "Reverting…",
+      "revertTitle": "Revert this action?",
+      "revertHint": "The current value will be restored to what it was before this change. This action is recorded in the audit log.",
+      "errors": {
+        "forbidden": "Only admins can revert actions.",
+        "invalid": "Invalid audit entry.",
+        "failed": "Could not revert this action.",
+        "alreadyReverted": "This action was already reverted.",
+        "stateChanged": "The record changed since this action; refresh and review before reverting.",
+        "notRevertible": "This action cannot be reverted safely."
       }
     }
   },

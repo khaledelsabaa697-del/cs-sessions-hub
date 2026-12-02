@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { toLocale } from "@/lib/locale";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logStaffActionAction } from "@/actions/audit";
 import { ensureModelCatalog, getGradingSettings } from "@/lib/grading/catalog";
 import type { GradingMode } from "@/lib/grading/fallback-core";
 import type { GradingSettingsState } from "@/lib/types";
@@ -76,6 +77,14 @@ export async function saveGradingSettingsAction(
     }
   }
 
+  const before = await getGradingSettings();
+  const oldData = {
+    mode: before.mode,
+    preferred_model: before.preferredModel,
+    allow_paid: before.allowPaid,
+    max_attempts: before.maxAttempts,
+  };
+
   const admin = createAdminClient();
   const { error } = await admin
     .from("grading_settings")
@@ -93,6 +102,13 @@ export async function saveGradingSettingsAction(
     console.error("saveGradingSettingsAction failed:", error.message);
     return { status: "error", error: t("errors.saveFailed") };
   }
+
+  await logStaffActionAction("grading_settings", "1", "update", oldData, {
+    mode,
+    preferred_model: preferredModel,
+    allow_paid: profile.role === "admin" ? allowPaid : false,
+    max_attempts: maxAttempts,
+  });
 
   revalidatePath(`/${locale}/admin/grading`);
   revalidatePath(`/${locale}/admin/assignments`);

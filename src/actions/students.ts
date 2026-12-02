@@ -17,6 +17,7 @@ import {
   generatePassword,
 } from "@/lib/students";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logStaffActionAction } from "@/actions/audit";
 import type {
   CreateStudentState,
   CsvImportState,
@@ -63,6 +64,14 @@ export async function createStudentAction(
   if (!result.ok) {
     return { status: "error", error: t(`errors.${result.reason}`) };
   }
+
+  await logStaffActionAction("profiles", result.student.id, "insert", null, {
+    id: result.student.id,
+    username: result.student.username,
+    student_code: result.student.student_code,
+    full_name: result.student.full_name,
+    role: "student",
+  });
 
   revalidatePath(`/${locale}/admin/students`);
   revalidatePath(`/${locale}/admin`);
@@ -200,6 +209,16 @@ export async function importStudentsAction(
         admin,
       );
 
+      if (created.ok) {
+        await logStaffActionAction("profiles", created.student.id, "insert", null, {
+          id: created.student.id,
+          username: created.student.username,
+          student_code: created.student.student_code,
+          full_name: created.student.full_name,
+          role: "student",
+        });
+      }
+
       results[position] = created.ok
         ? {
             line: row.line,
@@ -279,6 +298,10 @@ export async function resetPasswordAction(
     return { status: "error", error: t("errors.updateFailed") };
   }
 
+  await logStaffActionAction("auth_user", parsed.data.student_id, "update", null, {
+    password_changed: true,
+  });
+
   return { status: "success", message: t("resetDone") };
 }
 
@@ -301,6 +324,12 @@ export async function changeUserRoleAction(
   }
 
   const admin = createAdminClient();
+  const { data: before } = await admin
+    .from("profiles")
+    .select("role")
+    .eq("id", studentId)
+    .maybeSingle();
+
   const { error } = await admin
     .from("profiles")
     .update({ role: newRole })
@@ -310,6 +339,11 @@ export async function changeUserRoleAction(
     console.error("changeUserRoleAction failed:", error.message);
     return { status: "error", error: t("errors.roleChangeFailed") };
   }
+
+  await logStaffActionAction("profiles", studentId, "update",
+    before ? { role: before.role } : null,
+    { role: newRole },
+  );
 
   revalidatePath(`/${locale}/admin/students`);
   return { status: "success", message: t("roleChanged") };
@@ -336,7 +370,7 @@ export async function deleteStudentAccountAction(
   // Only allow deleting student accounts.
   const { data: profile } = await admin
     .from("profiles")
-    .select("role")
+    .select("id, role, username, full_name, student_code")
     .eq("id", studentId)
     .maybeSingle();
 
@@ -394,6 +428,14 @@ export async function deleteStudentAccountAction(
       return { status: "error", error: t("errors.deleteFailed") };
     }
   }
+
+  await logStaffActionAction("profiles", studentId, "delete", {
+    id: profile.id,
+    role: profile.role,
+    username: profile.username,
+    full_name: profile.full_name,
+    student_code: profile.student_code,
+  }, null);
 
   revalidatePath(`/${locale}/admin/students`);
   return { status: "success", message: t("accountDeleted") };
