@@ -27,7 +27,7 @@ import {
 
 export const MAX_GRADING_ATTEMPTS = 3;
 const STALE_LOCK_MS = 5 * 60_000;
-const RUN_BUDGET_MS = 45_000;
+const RUN_BUDGET_MS = 120_000;
 const QUEUE_STATUSES = [
   "pending",
   "queued",

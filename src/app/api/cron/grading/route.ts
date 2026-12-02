@@ -25,7 +25,7 @@ async function handle(request: NextRequest) {
   }
 
   try {
-    const result = await processGradingQueue({ limit: 2, worker: "cron" });
+    const result = await processGradingQueue({ limit: 10, worker: "cron" });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     console.error(
