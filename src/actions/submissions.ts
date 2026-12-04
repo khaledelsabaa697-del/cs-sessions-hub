@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { toLocale } from "@/lib/locale";
@@ -14,10 +13,8 @@ import {
 } from "@/lib/validation";
 import { rateLimit } from "@/lib/rate-limit";
 import { isGradingConfigured } from "@/lib/grading/provider";
-import {
-  markGradingUnavailable,
-  processGradingQueue,
-} from "@/lib/grading/service";
+import { markGradingUnavailable } from "@/lib/grading/service";
+import { triggerGradingWorker } from "@/lib/grading/worker";
 import type { SubmitAssignmentState } from "@/lib/types";
 
 type AssignmentRow = {
@@ -232,18 +229,9 @@ export async function submitAssignmentAction(
     };
   }
 
-  // Do not make the student wait for the model. The queue is durable; this
-  // callback is just the fast path, and /api/cron/grading is the safety net.
-  after(async () => {
-    try {
-      await processGradingQueue({ limit: 1, worker: "submit" });
-    } catch (error) {
-      console.error(
-        "Background grading failed:",
-        error instanceof Error ? error.message : error,
-      );
-    }
-  });
+  // Do not make the student wait for the model. The queue is durable and the
+  // grading route drains it in short background invocations.
+  triggerGradingWorker(1);
 
   return {
     status: "success",

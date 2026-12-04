@@ -8,10 +8,11 @@ import { createClient } from "@/lib/supabase/server";
 import { gradingRequestSchema, idSchema } from "@/lib/validation";
 import { isGradingConfigured } from "@/lib/grading/provider";
 import {
-  gradePendingForAssignment,
+  enqueuePendingForAssignment,
   gradeSubmissionById,
   type GradeFailure,
 } from "@/lib/grading/service";
+import { triggerGradingWorker } from "@/lib/grading/worker";
 import type { GradeState } from "@/lib/types";
 
 async function isCurrentUserStaff(): Promise<boolean> {
@@ -127,8 +128,10 @@ export async function gradePendingAction(
     return { status: "error", error: tr("errors.gradingNotConfigured") };
   }
 
-  // One job per request keeps this server action inside the 60s function limit.
-  const outcome = await gradePendingForAssignment(assignmentId.data, 1);
+  // Enqueue only. Grading runs in short background invocations so no request
+  // can be killed by the 60s function timeout.
+  const queued = await enqueuePendingForAssignment(assignmentId.data, 100);
+  triggerGradingWorker(1);
 
   revalidatePath(`/${locale}/admin/assignments/${assignmentId.data}`);
   revalidatePath(`/${locale}/admin/assignments`);
@@ -137,10 +140,6 @@ export async function gradePendingAction(
 
   return {
     status: "success",
-    message: t("gradeResult", {
-      graded: outcome.graded,
-      failed: outcome.failed,
-      remaining: outcome.remaining,
-    }),
+    message: t("gradeQueued", { count: queued }),
   };
 }

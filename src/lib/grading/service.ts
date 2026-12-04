@@ -958,12 +958,13 @@ export async function gradeSubmissionById(
  * Queue every ungraded attempt for an assignment, then process a small batch.
  * The teacher can click again for the rest.
  */
-export async function gradePendingForAssignment(
+/** Put queued submissions for one assignment into the durable grading_jobs table. */
+export async function enqueuePendingForAssignment(
   assignmentId: string,
-  limit = 3,
-): Promise<QueueOutcome> {
+  limit = 10,
+): Promise<number> {
   const admin = adminOrNull();
-  if (!admin) return { graded: 0, failed: 0, retried: 0, remaining: 0 };
+  if (!admin) return 0;
 
   const settings = await getGradingSettings();
   const { data: submissions, error } = await admin
@@ -972,17 +973,18 @@ export async function gradePendingForAssignment(
     .eq("assignment_id", assignmentId)
     .in("status", QUEUE_STATUSES)
     .order("created_at", { ascending: true })
-    .limit(Math.min(10, Math.max(1, limit)))
+    .limit(Math.min(100, Math.max(1, limit)))
     .returns<
       Array<{ id: string; assignment_id: string; student_id: string }>
     >();
 
   if (error) {
     console.error("[grading] queue lookup failed:", error.message);
-    return { graded: 0, failed: 0, retried: 0, remaining: 0 };
+    return 0;
   }
 
   const nowIso = new Date().toISOString();
+  let queued = 0;
   for (const row of submissions ?? []) {
     const { error: upsertError } = await admin.from("grading_jobs").upsert(
       {
@@ -1005,9 +1007,19 @@ export async function gradePendingForAssignment(
     );
     if (upsertError) {
       console.error("[grading] queue upsert failed:", upsertError.message);
+    } else {
+      queued += 1;
     }
   }
+  return queued;
+}
 
+/** Kept for callers that still want an inline grading run. */
+export async function gradePendingForAssignment(
+  assignmentId: string,
+  limit = 1,
+): Promise<QueueOutcome> {
+  await enqueuePendingForAssignment(assignmentId, limit);
   return processGradingQueue({
     limit: Math.min(3, Math.max(1, limit)),
     worker: `teacher-${process.pid}`,

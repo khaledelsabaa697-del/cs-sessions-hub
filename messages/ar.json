@@ -674,6 +674,7 @@
       "gradingMissing": "التصحيح الآلي غير مهيأ. أضف AI_API_KEY وAI_BASE_URL، أو صحّح يدويًا.",
       "gradePending": "صحّح {count} منتظرة",
       "gradeNext": "صحّح التالية في الانتظار",
+      "gradeQueued": "تمت إضافة {count, plural, one {تسليم واحد} two {تسليمين} few {# تسليمات} many {# تسليماً} other {# تسليم}} إلى طابور التصحيح الآلي.",
       "gradingPending": "جارٍ التصحيح…",
       "nothingPending": "لا شيء بانتظار التصحيح الآن.",
       "gradeResult": "صُحّحت {graded}، وفشلت {failed}. ما زال {remaining} بانتظار التصحيح.",
