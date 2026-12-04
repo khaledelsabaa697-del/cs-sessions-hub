@@ -24,6 +24,7 @@ type AssignmentRow = {
   id: string;
   deadline: string | null;
   allow_resubmit: boolean;
+  is_closed: boolean;
   allowed_submission_types: "file" | "text" | "both";
 };
 
@@ -54,7 +55,7 @@ export async function submitAssignmentAction(
 
   const { data: assignment, error: assignmentError } = await supabase
     .from("assignments")
-    .select("id, deadline, allow_resubmit, allowed_submission_types")
+    .select("id, deadline, allow_resubmit, is_closed, allowed_submission_types")
     .eq("id", assignmentId.data)
     .maybeSingle()
     .returns<AssignmentRow | null>();
@@ -73,6 +74,10 @@ export async function submitAssignmentAction(
 
   if (extensionError) {
     console.error("submitAssignmentAction extension lookup failed:", extensionError.message);
+  }
+
+  if (assignment.is_closed) {
+    return { status: "error", error: t("errors.closed") };
   }
 
   const effectiveDeadline = extension?.expires_at ?? assignment.deadline;

@@ -28,6 +28,7 @@ type AssignmentRow = {
   deadline: string | null;
   max_score: number | string;
   allow_resubmit: boolean;
+  is_closed: boolean;
   similarity_checked_at: string | null;
   allowed_submission_types: "file" | "text" | "both";
 };
@@ -67,7 +68,7 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
     supabase
       .from("assignments")
       .select(
-        "id, session_id, title, description, rubric, expected_output, deadline, max_score, allow_resubmit, similarity_checked_at, allowed_submission_types",
+        "id, session_id, title, description, rubric, expected_output, deadline, max_score, allow_resubmit, is_closed, similarity_checked_at, allowed_submission_types",
       )
       .eq("id", parsedId.data)
       .maybeSingle()
@@ -224,9 +225,16 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
             : ta("noDeadline")
         }
         action={
-          <span className="text-xs font-medium text-[var(--ink-muted)]">
-            {ta("scoreOutOf", { max: formatNumber(maxScore, locale) })}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {assignment.is_closed ? (
+              <span className="rounded-full bg-rose-500/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-rose-700 dark:text-rose-300">
+                {t("closedLabel")}
+              </span>
+            ) : null}
+            <span className="text-xs font-medium text-[var(--ink-muted)]">
+              {ta("scoreOutOf", { max: formatNumber(maxScore, locale) })}
+            </span>
+          </div>
         }
       />
 
@@ -299,6 +307,7 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
             max_score: assignment.max_score,
             deadline: assignment.deadline,
             allow_resubmit: assignment.allow_resubmit,
+            is_closed: assignment.is_closed,
           }}
         />
 

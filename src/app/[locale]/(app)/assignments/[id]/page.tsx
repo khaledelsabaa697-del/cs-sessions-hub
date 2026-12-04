@@ -24,6 +24,7 @@ type AssignmentRow = {
   deadline: string | null;
   max_score: number | string;
   allow_resubmit: boolean;
+  is_closed: boolean;
   allowed_submission_types: "file" | "text" | "both";
 };
 
@@ -64,7 +65,7 @@ export default async function StudentAssignmentPage({ params }: { params: Promis
   const { data: assignment, error: assignmentError } = await supabase
     .from("assignments")
     .select(
-      "id, title, description, rubric, expected_output, deadline, max_score, allow_resubmit, allowed_submission_types",
+      "id, title, description, rubric, expected_output, deadline, max_score, allow_resubmit, is_closed, allowed_submission_types",
     )
     .eq("id", parsedId.data)
     .maybeSingle()
@@ -119,7 +120,8 @@ export default async function StudentAssignmentPage({ params }: { params: Promis
 
   const now = Date.now();
   const effectiveDeadline = extension?.expires_at ?? assignment.deadline;
-  const closed = Boolean(effectiveDeadline && Date.parse(effectiveDeadline) <= now);
+  const closed =
+    assignment.is_closed || Boolean(effectiveDeadline && Date.parse(effectiveDeadline) <= now);
   const canSubmit = !closed && (assignment.allow_resubmit || attempts.length === 0);
 
   return (
@@ -160,7 +162,7 @@ export default async function StudentAssignmentPage({ params }: { params: Promis
       />
 
       {attemptsError ? <Alert>{t("loadError")}</Alert> : null}
-      {extension ? (
+      {extension && !assignment.is_closed ? (
         <Alert tone="info">
           {t("extensionNotice", {
             date: formatDate(extension.expires_at, locale, { dateStyle: "medium", timeStyle: "short" }),

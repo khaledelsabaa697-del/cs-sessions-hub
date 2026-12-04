@@ -23,6 +23,7 @@ type AssignmentRow = {
   deadline: string | null;
   max_score: number | string;
   allow_resubmit: boolean;
+  is_closed: boolean;
   created_at: string;
 };
 
@@ -56,7 +57,7 @@ export default async function StudentAssignmentsPage({
   const [assignmentsResult, submissionsResult, sessionsResult, extensionsResult] = await Promise.all([
     supabase
       .from("assignments")
-      .select("id, session_id, title, description, deadline, max_score, allow_resubmit, created_at")
+      .select("id, session_id, title, description, deadline, max_score, allow_resubmit, is_closed, created_at")
       .order("deadline", { ascending: true, nullsFirst: false })
       .returns<AssignmentRow[]>(),
     supabase
@@ -104,7 +105,7 @@ export default async function StudentAssignmentsPage({
     const attempts = byAssignment.get(assignment.id) ?? [];
     const max = Number(assignment.max_score) || 100;
     const effectiveDeadline = extensionByAssignment.get(assignment.id) ?? assignment.deadline;
-    const open = !effectiveDeadline || Date.parse(effectiveDeadline) > now;
+    const open = !assignment.is_closed && (!effectiveDeadline || Date.parse(effectiveDeadline) > now);
     const pendingState = attempts.some((row) =>
       ["pending", "queued", "grading", "pending_retry", "failed"].includes(row.status),
     );

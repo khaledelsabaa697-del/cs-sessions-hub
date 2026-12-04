@@ -33,6 +33,7 @@ function parseAssignmentForm(formData: FormData) {
     expected_output: String(formData.get("expected_output") ?? ""),
     max_score: formData.get("max_score") ?? 100,
     allow_resubmit: formData.get("allow_resubmit") === "on",
+    is_closed: formData.get("is_closed") === "on",
     allowed_submission_types: String(formData.get("allowed_submission_types") ?? "both"),
   });
 }
@@ -83,6 +84,7 @@ export async function createAssignmentAction(
       max_score: parsed.data.max_score,
       deadline: deadline.iso,
       allow_resubmit: parsed.data.allow_resubmit,
+      is_closed: parsed.data.is_closed,
       allowed_submission_types: parsed.data.allowed_submission_types,
       created_by: profile?.id ?? null,
     })
@@ -137,6 +139,7 @@ export async function updateAssignmentAction(
       max_score: parsed.data.max_score,
       deadline: deadline.iso,
       allow_resubmit: parsed.data.allow_resubmit,
+      is_closed: parsed.data.is_closed,
       allowed_submission_types: parsed.data.allowed_submission_types,
     })
     .eq("id", assignmentId.data);

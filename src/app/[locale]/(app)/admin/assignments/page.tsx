@@ -19,6 +19,7 @@ type AssignmentRow = {
   deadline: string | null;
   max_score: number | string;
   allow_resubmit: boolean;
+  is_closed: boolean;
 };
 
 export default async function AdminAssignmentsPage({
@@ -40,7 +41,7 @@ export default async function AdminAssignmentsPage({
   const [assignmentsResult, overviewResult, sessionsResult, studentsResult, allExtensionsResult] = await Promise.all([
     supabase
       .from("assignments")
-      .select("id, session_id, title, description, deadline, max_score, allow_resubmit")
+      .select("id, session_id, title, description, deadline, max_score, allow_resubmit, is_closed")
       .order("deadline", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: false })
       .returns<AssignmentRow[]>(),
@@ -183,7 +184,7 @@ export default async function AdminAssignmentsPage({
             <div className="space-y-3 md:hidden">
             {orderedAssignments.map((assignment) => {
               const overview = overviewById.get(assignment.id);
-              const open = !assignment.deadline || Date.parse(assignment.deadline) > now;
+              const open = !assignment.is_closed && (!assignment.deadline || Date.parse(assignment.deadline) > now);
               const pending = overview?.pending_count ?? 0;
               const showHeading = assignment.session_id !== mobileLastSession;
               mobileLastSession = assignment.session_id;
@@ -199,7 +200,7 @@ export default async function AdminAssignmentsPage({
                       </p>
                     </div>
                     <span className={open ? "shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300" : "shrink-0 rounded-full bg-[var(--glass-inset)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-soft)] "}>
-                      {open ? t("open") : t("closed")}
+                      {assignment.is_closed ? t("closedLabel") : open ? t("open") : t("closed")}
                     </span>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--ink-muted)]">
@@ -254,7 +255,7 @@ export default async function AdminAssignmentsPage({
               <tbody className="divide-y divide-[var(--line)]">
                 {orderedAssignments.map((assignment) => {
                   const overview = overviewById.get(assignment.id);
-                  const open = !assignment.deadline || Date.parse(assignment.deadline) > now;
+                  const open = !assignment.is_closed && (!assignment.deadline || Date.parse(assignment.deadline) > now);
                   const pending = overview?.pending_count ?? 0;
                   const showHeading = assignment.session_id !== desktopLastSession;
                   desktopLastSession = assignment.session_id;
@@ -321,7 +322,7 @@ export default async function AdminAssignmentsPage({
                               : "rounded-full bg-[var(--glass-inset)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-soft)] "
                           }
                         >
-                          {open ? t("open") : t("closed")}
+                          {assignment.is_closed ? t("closedLabel") : open ? t("open") : t("closed")}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-end">

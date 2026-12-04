@@ -107,6 +107,7 @@ export const assignmentSchema = z.object({
   expected_output: z.string().trim().max(2000),
   max_score: z.coerce.number().min(1).max(1000),
   allow_resubmit: z.boolean(),
+  is_closed: z.boolean().default(false),
   allowed_submission_types: z.enum(["file", "text", "both"]).default("both"),
 });
 

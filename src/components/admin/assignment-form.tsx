@@ -19,6 +19,7 @@ export type AssignmentFormValues = {
   max_score?: number | string;
   deadline?: string | null;
   allow_resubmit?: boolean;
+  is_closed?: boolean;
   allowed_submission_types?: "file" | "text" | "both";
 };
 
@@ -189,6 +190,19 @@ export function AssignmentForm({
           <span>
             <span className="block font-medium text-[var(--ink)] ">{t("allowResubmit")}</span>
             <span className="block text-xs text-[var(--ink-muted)]">{t("allowResubmitHint")}</span>
+          </span>
+        </label>
+
+        <label className="flex items-start gap-3 rounded-xl border border-rose-500/25 bg-rose-500/5 p-3 text-sm">
+          <input
+            type="checkbox"
+            name="is_closed"
+            defaultChecked={assignment?.is_closed ?? false}
+            className="mt-0.5 size-4 rounded border-[var(--line-strong)] text-rose-600 focus:ring-rose-500"
+          />
+          <span>
+            <span className="block font-medium text-[var(--ink)]">{t("closedLabel")}</span>
+            <span className="block text-xs text-[var(--ink-muted)]">{t("closedHint")}</span>
           </span>
         </label>
 
