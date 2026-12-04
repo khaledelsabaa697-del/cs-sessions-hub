@@ -228,7 +228,7 @@ export async function callModel(
   const systemPrompt = buildSystemPrompt();
   const userPrompt = buildUserPrompt(input);
   const maxTokens = Math.max(
-    512,
+    1024,
     Math.min(2048, model.maxCompletionTokens ?? 2048),
   );
 
