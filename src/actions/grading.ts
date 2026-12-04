@@ -8,11 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 import { gradingRequestSchema, idSchema } from "@/lib/validation";
 import { isGradingConfigured } from "@/lib/grading/provider";
 import {
-  enqueuePendingForAssignment,
   gradeSubmissionById,
   type GradeFailure,
 } from "@/lib/grading/service";
-import { triggerGradingWorker } from "@/lib/grading/worker";
 import type { GradeState } from "@/lib/types";
 
 async function isCurrentUserStaff(): Promise<boolean> {
@@ -128,18 +126,49 @@ export async function gradePendingAction(
     return { status: "error", error: tr("errors.gradingNotConfigured") };
   }
 
-  // Enqueue only. Grading runs in short background invocations so no request
-  // can be killed by the 60s function timeout.
-  const queued = await enqueuePendingForAssignment(assignmentId.data, 100);
-  triggerGradingWorker(1);
+  // Force-grade the next pending submission for this assignment instead of
+  // just queueing. Runs the model inline (one submission per click) so the
+  // teacher sees the result immediately, mirroring the single "Regrade"
+  // button but picking the next ungraded attempt automatically.
+  const supabase = await createClient();
+  const { data: nextRows } = await supabase
+    .from("submissions")
+    .select("id")
+    .eq("assignment_id", assignmentId.data)
+    .in("status", ["pending", "queued", "grading", "pending_retry", "failed"])
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .returns<Array<{ id: string }>>();
+
+  if (!nextRows || nextRows.length === 0) {
+    revalidatePath(`/${locale}/admin/assignments/${assignmentId.data}`);
+    return {
+      status: "success",
+      message: t("allGraded"),
+    };
+  }
+
+  const outcome = await gradeSubmissionById(nextRows[0].id, {
+    force: true,
+    maxAttempts: 2,
+  });
 
   revalidatePath(`/${locale}/admin/assignments/${assignmentId.data}`);
+  revalidatePath(
+    `/${locale}/admin/assignments/${assignmentId.data}/submissions/${nextRows[0].id}`,
+  );
   revalidatePath(`/${locale}/admin/assignments`);
   revalidatePath(`/${locale}/assignments`);
   revalidatePath(`/${locale}/dashboard`);
 
+  if (!outcome.ok) {
+    return { status: "error", error: tr(`errors.${failureKey(outcome.reason)}`) };
+  }
+
   return {
     status: "success",
-    message: t("gradeQueued", { count: queued }),
+    message: outcome.mock
+      ? tr("gradedMock", { score: outcome.score })
+      : tr("graded", { score: outcome.score }),
   };
 }
