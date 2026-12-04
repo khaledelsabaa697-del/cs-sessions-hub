@@ -63,7 +63,20 @@ export async function submitAssignmentAction(
     return { status: "error", error: t("errors.notFound") };
   }
 
-  if (assignment.deadline && Date.parse(assignment.deadline) <= Date.now()) {
+  const { data: extension, error: extensionError } = await supabase
+    .from("assignment_extensions")
+    .select("expires_at")
+    .eq("assignment_id", assignment.id)
+    .eq("student_id", profile.id)
+    .maybeSingle()
+    .returns<{ expires_at: string } | null>();
+
+  if (extensionError) {
+    console.error("submitAssignmentAction extension lookup failed:", extensionError.message);
+  }
+
+  const effectiveDeadline = extension?.expires_at ?? assignment.deadline;
+  if (effectiveDeadline && Date.parse(effectiveDeadline) <= Date.now()) {
     return { status: "error", error: t("errors.deadlinePassed") };
   }
 

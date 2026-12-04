@@ -76,6 +76,16 @@ export default async function StudentAssignmentPage({ params }: { params: Promis
   }
   if (!assignment) notFound();
 
+  const { data: extension, error: extensionError } = await supabase
+    .from("assignment_extensions")
+    .select("expires_at, note")
+    .eq("assignment_id", assignment.id)
+    .eq("student_id", profile.id)
+    .maybeSingle()
+    .returns<{ expires_at: string; note: string | null } | null>();
+
+  if (extensionError) console.error("[student assignment] extension error:", extensionError);
+
   const { data: attemptsData, error: attemptsError } = await supabase
     .from("submissions")
     .select(
@@ -108,7 +118,8 @@ export default async function StudentAssignmentPage({ params }: { params: Promis
   }
 
   const now = Date.now();
-  const closed = Boolean(assignment.deadline && Date.parse(assignment.deadline) <= now);
+  const effectiveDeadline = extension?.expires_at ?? assignment.deadline;
+  const closed = Boolean(effectiveDeadline && Date.parse(effectiveDeadline) <= now);
   const canSubmit = !closed && (assignment.allow_resubmit || attempts.length === 0);
 
   return (
@@ -137,9 +148,9 @@ export default async function StudentAssignmentPage({ params }: { params: Promis
       <PageHeader
         title={assignment.title}
         description={
-          assignment.deadline
+          effectiveDeadline
             ? t("due", {
-                date: formatDate(assignment.deadline, locale, {
+                date: formatDate(effectiveDeadline, locale, {
                   dateStyle: "medium",
                   timeStyle: "short",
                 }),
@@ -149,6 +160,14 @@ export default async function StudentAssignmentPage({ params }: { params: Promis
       />
 
       {attemptsError ? <Alert>{t("loadError")}</Alert> : null}
+      {extension ? (
+        <Alert tone="info">
+          {t("extensionNotice", {
+            date: formatDate(extension.expires_at, locale, { dateStyle: "medium", timeStyle: "short" }),
+          })}
+          {extension.note ? ` — ${extension.note}` : ""}
+        </Alert>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
@@ -163,8 +182,14 @@ export default async function StudentAssignmentPage({ params }: { params: Promis
         />
         <StatCard
           label={t("deadline")}
-          value={assignment.deadline ? formatDate(assignment.deadline, locale) : "—"}
-          hint={assignment.allow_resubmit ? t("resubmitAllowed") : t("resubmitBlocked")}
+          value={effectiveDeadline ? formatDate(effectiveDeadline, locale) : "—"}
+          hint={
+            extension
+              ? t("extendedForYou")
+              : assignment.allow_resubmit
+                ? t("resubmitAllowed")
+                : t("resubmitBlocked")
+          }
         />
       </div>
 

@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { AssignmentForm } from "@/components/admin/assignment-form";
 import { CsvDownloadButton } from "@/components/admin/csv-download-button";
+import { DeadlineExtensionPanel, type ExtensionRow, type ExtensionStudent } from "@/components/admin/deadline-extension-panel";
 import { DeleteAssignmentForm } from "@/components/admin/delete-assignment-form";
 import { GradePendingButton } from "@/components/admin/grade-pending-button";
 import { SimilarityPanel } from "@/components/admin/similarity-panel";
@@ -62,7 +63,7 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
 
   const supabase = await createClient();
 
-  const [assignmentResult, submissionsResult, overviewResult, similarityResult, sessionsResult] = await Promise.all([
+  const [assignmentResult, submissionsResult, overviewResult, similarityResult, sessionsResult, studentsResult, extensionsResult] = await Promise.all([
     supabase
       .from("assignments")
       .select(
@@ -88,6 +89,21 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
       .select("id, title")
       .order("session_date", { ascending: false })
       .returns<Array<{ id: string; title: string }>>(),
+    supabase
+      .from("profiles")
+      .select("id, full_name, username, student_code")
+      .eq("role", "student")
+      .order("full_name", { ascending: true })
+      .limit(500)
+      .returns<ExtensionStudent[]>(),
+    supabase
+      .from("assignment_extensions")
+      .select(
+        "id, student_id, expires_at, note, created_at, profiles!assignment_extensions_student_id_fkey(full_name, username, student_code)",
+      )
+      .eq("assignment_id", parsedId.data)
+      .order("expires_at", { ascending: false })
+      .returns<ExtensionRow[]>(),
   ]);
 
   const assignment = assignmentResult.data;
@@ -104,6 +120,8 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
     if (similarityResult.error) console.error("[Similarity] RPC error:", similarityResult.error);
     if (overviewResult.error) console.error("[Overview] RPC error:", overviewResult.error);
     if (submissionsResult.error) console.error("[Submissions] query error:", submissionsResult.error);
+    if (studentsResult.error) console.error("[Extensions] students query error:", studentsResult.error);
+    if (extensionsResult.error) console.error("[Extensions] query error:", extensionsResult.error);
   }
   const maxScore = Number(assignment.max_score) || 100;
 
@@ -122,7 +140,6 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
   }
 
   // Pick each student's LATEST attempt in the data layer (server side).
-  const deadlineMs = assignment.deadline ? Date.parse(assignment.deadline) : null;
   const latestByStudent = new Map<string, SubmissionRow>();
   for (const [studentId, list] of byStudent.entries()) {
     const sorted = [...list].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
@@ -130,11 +147,26 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
   }
   const latestSubmissions = [...latestByStudent.values()];
 
-  const isLate = (row: SubmissionRow) => deadlineMs !== null && Date.parse(row.created_at) > deadlineMs;
+  const extensionByStudent = new Map(
+    (extensionsResult.data ?? []).map((row) => [row.student_id, row]),
+  );
+  const hasDeadline = Boolean(assignment.deadline || (extensionsResult.data ?? []).length > 0);
+
+  const effectiveDeadlineMs = (studentId: string): number | null => {
+    const extension = extensionByStudent.get(studentId);
+    const value = extension?.expires_at ?? assignment.deadline;
+    return value ? Date.parse(value) : null;
+  };
+
+  const isLate = (row: SubmissionRow) => {
+    const deadline = effectiveDeadlineMs(row.student_id);
+    return deadline !== null && Date.parse(row.created_at) > deadline;
+  };
 
   const lateByMinutes = (row: SubmissionRow) => {
-    if (deadlineMs === null) return 0;
-    const diff = Date.parse(row.created_at) - deadlineMs;
+    const deadline = effectiveDeadlineMs(row.student_id);
+    if (deadline === null) return 0;
+    const diff = Date.parse(row.created_at) - deadline;
     return diff > 0 ? Math.round(diff / 60000) : 0;
   };
 
@@ -304,6 +336,13 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
           <DeleteAssignmentForm locale={locale} assignmentId={assignment.id} />
         </div>
       </div>
+
+      <DeadlineExtensionPanel
+        locale={locale}
+        assignmentId={assignment.id}
+        students={studentsResult.data ?? []}
+        extensions={extensionsResult.data ?? []}
+      />
 
       <SimilarityPanel
         locale={locale}
@@ -534,7 +573,7 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
               return (
                 <>
                   {renderTable(t("gradedOnTimeTitle"), gradedOnTime, false)}
-                  {deadlineMs !== null ? renderTable(t("gradedLateTitle"), gradedLate, false) : null}
+                  {hasDeadline ? renderTable(t("gradedLateTitle"), gradedLate, false) : null}
                   {renderTable(t("pendingTitle"), pendingList, true)}
                 </>
               );

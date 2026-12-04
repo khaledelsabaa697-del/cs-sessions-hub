@@ -197,7 +197,7 @@ export async function exportAssignmentCsvAction(
   if (!assignmentId.success) return failed(t("failed"));
 
   const supabase = await createClient();
-  const [assignmentResult, studentsResult, submissionsResult] = await Promise.all([
+  const [assignmentResult, studentsResult, submissionsResult, extensionsResult] = await Promise.all([
     supabase
       .from("assignments")
       .select("id, title, max_score, deadline")
@@ -218,6 +218,11 @@ export async function exportAssignmentCsvAction(
       .order("created_at", { ascending: true })
       .limit(MAX_ROWS * 5)
       .returns<SubmissionExportRow[]>(),
+    supabase
+      .from("assignment_extensions")
+      .select("student_id, expires_at")
+      .eq("assignment_id", assignmentId.data)
+      .returns<Array<{ student_id: string; expires_at: string }>>(),
   ]);
 
   const assignment = assignmentResult.data;
@@ -225,7 +230,8 @@ export async function exportAssignmentCsvAction(
     !assignment ||
     assignmentResult.error ||
     studentsResult.error ||
-    submissionsResult.error
+    submissionsResult.error ||
+    extensionsResult.error
   ) {
     return failed(t("failed"));
   }
@@ -239,8 +245,12 @@ export async function exportAssignmentCsvAction(
   }
 
   const deadlineMs = assignment.deadline ? Date.parse(assignment.deadline) : null;
+  const extensionByStudent = new Map(
+    (extensionsResult.data ?? []).map((row) => [row.student_id, Date.parse(row.expires_at)]),
+  );
 
   const rows: CsvCell[][] = (studentsResult.data ?? []).map((student) => {
+    const effectiveDeadlineMs = extensionByStudent.get(student.id) ?? deadlineMs;
     const attempts = (byStudent.get(student.id) ?? [])
       .slice()
       .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
@@ -254,15 +264,15 @@ export async function exportAssignmentCsvAction(
       .filter((score): score is number => score !== null);
 
     const onTime =
-      deadlineMs === null || last === null
+      effectiveDeadlineMs === null || last === null
         ? "yes"
-        : Date.parse(last.created_at) <= deadlineMs
+        : Date.parse(last.created_at) <= effectiveDeadlineMs
           ? "yes"
           : "no";
     const lateByMinutes =
-      deadlineMs === null || last === null
+      effectiveDeadlineMs === null || last === null
         ? 0
-        : Math.max(0, Math.round((Date.parse(last.created_at) - deadlineMs) / 60000));
+        : Math.max(0, Math.round((Date.parse(last.created_at) - effectiveDeadlineMs) / 60000));
 
     return [
       student.student_code,

@@ -53,7 +53,7 @@ export default async function StudentAssignmentsPage({
   const { session: sessionParam } = await searchParams;
   const supabase = await createClient();
 
-  const [assignmentsResult, submissionsResult, sessionsResult] = await Promise.all([
+  const [assignmentsResult, submissionsResult, sessionsResult, extensionsResult] = await Promise.all([
     supabase
       .from("assignments")
       .select("id, session_id, title, description, deadline, max_score, allow_resubmit, created_at")
@@ -69,16 +69,27 @@ export default async function StudentAssignmentsPage({
       .select("id, title, session_date")
       .order("session_date", { ascending: false })
       .returns<SessionRow[]>(),
+    supabase
+      .from("assignment_extensions")
+      .select("assignment_id, expires_at")
+      .eq("student_id", profile.id)
+      .returns<Array<{ assignment_id: string; expires_at: string }>>(),
   ]);
 
   if (assignmentsResult.error) console.error("[student assignments] assignments error:", assignmentsResult.error);
   if (submissionsResult.error) console.error("[student assignments] submissions error:", submissionsResult.error);
   if (sessionsResult.error) console.error("[student assignments] sessions error:", sessionsResult.error);
+  if (extensionsResult.error) console.error("[student assignments] extensions error:", extensionsResult.error);
 
-  const loadError = Boolean(assignmentsResult.error || submissionsResult.error || sessionsResult.error);
+  const loadError = Boolean(
+    assignmentsResult.error || submissionsResult.error || sessionsResult.error || extensionsResult.error,
+  );
   const assignments = assignmentsResult.data ?? [];
   const submissions = submissionsResult.data ?? [];
   const sessions = sessionsResult.data ?? [];
+  const extensionByAssignment = new Map(
+    (extensionsResult.data ?? []).map((row) => [row.assignment_id, row.expires_at]),
+  );
 
   const byAssignment = new Map<string, MySubmissionRow[]>();
   for (const row of submissions) {
@@ -92,7 +103,8 @@ export default async function StudentAssignmentsPage({
   function assignmentInfo(assignment: AssignmentRow) {
     const attempts = byAssignment.get(assignment.id) ?? [];
     const max = Number(assignment.max_score) || 100;
-    const open = !assignment.deadline || Date.parse(assignment.deadline) > now;
+    const effectiveDeadline = extensionByAssignment.get(assignment.id) ?? assignment.deadline;
+    const open = !effectiveDeadline || Date.parse(effectiveDeadline) > now;
     const pendingState = attempts.some((row) =>
       ["pending", "queued", "grading", "pending_retry", "failed"].includes(row.status),
     );
@@ -116,9 +128,10 @@ export default async function StudentAssignmentsPage({
     if (info.passed) continue;
     const entry = stats.get(assignment.session_id) ?? { pendingCount: 0, nearestDeadline: null };
     entry.pendingCount += 1;
-    if (assignment.deadline && Date.parse(assignment.deadline) > now) {
-      if (!entry.nearestDeadline || Date.parse(assignment.deadline) < Date.parse(entry.nearestDeadline)) {
-        entry.nearestDeadline = assignment.deadline;
+    const effectiveDeadline = extensionByAssignment.get(assignment.id) ?? assignment.deadline;
+    if (effectiveDeadline && Date.parse(effectiveDeadline) > now) {
+      if (!entry.nearestDeadline || Date.parse(effectiveDeadline) < Date.parse(entry.nearestDeadline)) {
+        entry.nearestDeadline = effectiveDeadline;
       }
     }
     stats.set(assignment.session_id, entry);
@@ -204,12 +217,13 @@ export default async function StudentAssignmentsPage({
                             ) : null}
                           </div>
                           <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                            {assignment.deadline
+                            {(extensionByAssignment.get(assignment.id) ?? assignment.deadline)
                               ? t("due", {
-                                  date: formatDate(assignment.deadline, locale, {
-                                    dateStyle: "medium",
-                                    timeStyle: "short",
-                                  }),
+                                  date: formatDate(
+                                    extensionByAssignment.get(assignment.id) ?? assignment.deadline!,
+                                    locale,
+                                    { dateStyle: "medium", timeStyle: "short" },
+                                  ),
                                 })
                               : t("noDeadline")}
                           </p>

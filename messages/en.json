@@ -1057,6 +1057,35 @@
         "stateChanged": "The record changed since this action; refresh and review before reverting.",
         "notRevertible": "This action cannot be reverted safely."
       }
+    },
+    "extension": {
+      "title": "Deadline extensions",
+      "subtitle": "Give one student extra time on this assignment without changing it for everyone.",
+      "studentLabel": "Student",
+      "chooseStudent": "Choose a student…",
+      "deadlineLabel": "New deadline (Egypt time)",
+      "dateHint": "Use a date/time in the future. The student sees this as their deadline.",
+      "noteLabel": "Reason (optional)",
+      "notePlaceholder": "e.g. Called after the deadline",
+      "save": "Save extension",
+      "saving": "Saving…",
+      "activeTitle": "Active extensions",
+      "empty": "No extensions yet.",
+      "emptyHint": "Choose a student above to grant extra time.",
+      "until": "Open until {date}",
+      "remove": "Remove",
+      "saved": "Extension saved.",
+      "removed": "Extension removed.",
+      "preset": "+{days} days",
+      "errors": {
+        "forbidden": "Only teachers and admins can grant extensions.",
+        "invalid": "Check the student and assignment.",
+        "invalidDate": "Enter a valid date and time.",
+        "pastDate": "The new deadline must be in the future.",
+        "tooFar": "The new deadline is too far in the future.",
+        "notFound": "Student or assignment not found.",
+        "failed": "Could not save the extension."
+      }
     }
   },
   "checkIn": {
@@ -1127,6 +1156,8 @@
     "closed": "Closed",
     "due": "Due {date}",
     "noDeadline": "No deadline",
+    "extensionNotice": "Your deadline was extended to {date}.",
+    "extendedForYou": "Extended for you",
     "attempts": "{count, plural, =0 {No attempts} one {# attempt} other {# attempts}}",
     "best": "Best {percent}%",
     "back": "All assignments",
