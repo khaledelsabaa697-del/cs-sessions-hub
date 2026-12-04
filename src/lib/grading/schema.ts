@@ -15,10 +15,10 @@ const rubricScoreSchema = z.object({
 
 export const gradingResponseSchema = z.object({
   score: z.coerce.number().finite(),
-  feedback_en: z.string().trim().min(1).max(4000),
-  feedback_ar: z.string().trim().max(4000).optional().nullable(),
+  feedback_en: z.string().trim().min(1).max(500),
+  feedback_ar: z.string().trim().max(500).optional().nullable(),
   issues: z.union([z.array(z.string()), z.string()]).optional().nullable(),
-  rubric_scores: z.array(rubricScoreSchema).max(12).optional().nullable(),
+  rubric_scores: z.array(rubricScoreSchema).max(3).optional().nullable(),
   rubric: z.array(rubricScoreSchema).max(12).optional().nullable(),
 });
 
@@ -54,7 +54,7 @@ function normalizeIssues(value: string[] | string | null | undefined): string[] 
   return items
     .map((item) => item.trim())
     .filter(Boolean)
-    .slice(0, 6);
+    .slice(0, 3);
 }
 
 function normalizeRubric(
@@ -91,8 +91,8 @@ export function normalizeGradingResponse(
     0,
     Math.min(maxScore, Math.round(raw.score * 10) / 10),
   );
-  const feedbackEn = raw.feedback_en.trim().slice(0, 4000);
-  const feedbackAr = (raw.feedback_ar ?? feedbackEn).trim().slice(0, 4000) || feedbackEn;
+  const feedbackEn = raw.feedback_en.trim().slice(0, 500);
+  const feedbackAr = (raw.feedback_ar ?? feedbackEn).trim().slice(0, 500) || feedbackEn;
 
   return {
     score: Number.isFinite(score) ? score : 0,

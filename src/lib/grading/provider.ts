@@ -14,7 +14,7 @@ export type { GradingFailure } from "./errors";
 
 const DEFAULT_MODEL = "kilo-auto/free";
 const DEFAULT_BASE_URL = "https://ai-gateway.kilo.ai/api/v1";
-const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_TIMEOUT_MS = 15_000;
 
 export type ProviderConfig = {
   apiKey: string | null;
