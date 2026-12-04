@@ -2,6 +2,8 @@ import { Fragment } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { AssignmentForm } from "@/components/admin/assignment-form";
+import { SessionExtensionPanel, type SessionExtensionRow } from "@/components/admin/session-extension-panel";
+import type { ExtensionStudent } from "@/components/admin/deadline-extension-panel";
 import { Alert, Card, CardHeader, EmptyState, PageHeader, buttonSecondary, inputClass } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { toLocale } from "@/lib/locale";
@@ -35,7 +37,7 @@ export default async function AdminAssignmentsPage({
   const { session: sessionFilter } = await searchParams;
 
   const supabase = await createClient();
-  const [assignmentsResult, overviewResult, sessionsResult] = await Promise.all([
+  const [assignmentsResult, overviewResult, sessionsResult, studentsResult, allExtensionsResult] = await Promise.all([
     supabase
       .from("assignments")
       .select("id, session_id, title, description, deadline, max_score, allow_resubmit")
@@ -48,6 +50,20 @@ export default async function AdminAssignmentsPage({
       .select("id, title, session_date")
       .order("session_date", { ascending: false })
       .returns<Array<{ id: string; title: string; session_date: string }>>(),
+    supabase
+      .from("profiles")
+      .select("id, full_name, username, student_code")
+      .eq("role", "student")
+      .order("full_name", { ascending: true })
+      .returns<ExtensionStudent[]>(),
+    supabase
+      .from("assignment_extensions")
+      .select(
+        "id, assignment_id, student_id, expires_at, note, created_at, profiles!assignment_extensions_student_id_fkey(full_name, username, student_code), assignments!assignment_extensions_assignment_id_fkey(title, session_id)",
+      )
+      .order("expires_at", { ascending: false })
+      .limit(500)
+      .returns<SessionExtensionRow[]>(),
   ]);
 
   const overviewById = new Map(
@@ -92,12 +108,16 @@ export default async function AdminAssignmentsPage({
   if (process.env.NODE_ENV !== "production") {
     if (assignmentsResult.error) console.error("[AdminAssignments] assignments query error:", assignmentsResult.error);
     if (overviewResult.error) console.error("[AdminAssignments] overview RPC error:", overviewResult.error);
+    if (studentsResult.error) console.error("[AdminAssignments] students error:", studentsResult.error);
+    if (allExtensionsResult.error) console.error("[AdminAssignments] extensions error:", allExtensionsResult.error);
   }
 
   // Collect error messages for dev display
   const errorMessages: string[] = [];
   if (assignmentsResult.error) errorMessages.push(assignmentsResult.error.message);
   if (overviewResult.error) errorMessages.push(overviewResult.error.message);
+  if (studentsResult.error) errorMessages.push(studentsResult.error.message);
+  if (allExtensionsResult.error) errorMessages.push(allExtensionsResult.error.message);
   const hasError = errorMessages.length > 0;
   let mobileLastSession = "";
   let desktopLastSession = "";
@@ -116,6 +136,14 @@ export default async function AdminAssignmentsPage({
           )}
         </Alert>
       ) : null}
+
+      <SessionExtensionPanel
+        locale={locale}
+        students={studentsResult.data ?? []}
+        extensions={allExtensionsResult.data ?? []}
+        sessions={sessions.map((session) => ({ id: session.id, title: session.title }))}
+        initialSessionId={sessionFilter ?? ""}
+      />
 
       <AssignmentForm locale={locale} mode="create" sessions={sessions.map((s) => ({ id: s.id, title: s.title }))} />
 

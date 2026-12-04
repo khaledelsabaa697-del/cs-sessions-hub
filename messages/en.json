@@ -1086,6 +1086,19 @@
         "notFound": "Student or assignment not found.",
         "failed": "Could not save the extension."
       }
+    },
+    "sessionExtension": {
+      "title": "Session-wide deadline extension",
+      "subtitle": "Give one student extra time on every assignment in a session. All assignments share the same expiry.",
+      "sessionLabel": "Session",
+      "chooseSession": "Choose a session…",
+      "activeTitle": "Active session extensions",
+      "until": "Open until {date}",
+      "assignmentCount": "{count, plural, one {# assignment} other {# assignments}}",
+      "save": "Extend whole session",
+      "noAssignments": "This session has no assignments yet.",
+      "savedCount": "Extended {count, plural, one {# assignment} other {# assignments}} for this student.",
+      "removed": "Session extension removed."
     }
   },
   "checkIn": {

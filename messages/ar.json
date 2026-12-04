@@ -1086,6 +1086,19 @@
         "notFound": "الطالب أو الواجب غير موجود.",
         "failed": "تعذّر حفظ التمديد."
       }
+    },
+    "sessionExtension": {
+      "title": "تمديد مهلة الجلسة كاملة",
+      "subtitle": "امنح طالباً واحداً وقتاً إضافياً في كل واجبات الجلسة. كل الواجبات تشترك في نفس الموعد.",
+      "sessionLabel": "الجلسة",
+      "chooseSession": "اختر جلسة…",
+      "activeTitle": "تمديدات الجلسات النشطة",
+      "until": "مفتوح حتى {date}",
+      "assignmentCount": "{count, plural, one {واجب واحد} two {واجبان} few {# واجبات} many {# واجباً} other {# واجب}}",
+      "save": "تمديد الجلسة كاملة",
+      "noAssignments": "لا توجد واجبات في هذه الجلسة بعد.",
+      "savedCount": "تم تمديد {count, plural, one {واجب واحد} two {واجبان} few {# واجبات} many {# واجباً} other {# واجب}} للطالب.",
+      "removed": "تمت إزالة تمديد الجلسة."
     }
   },
   "checkIn": {

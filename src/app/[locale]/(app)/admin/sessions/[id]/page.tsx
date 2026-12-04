@@ -7,6 +7,7 @@ import { CsvDownloadButton } from "@/components/admin/csv-download-button";
 import { DeleteSessionForm } from "@/components/admin/delete-session-form";
 import { EditSessionForm } from "@/components/admin/edit-session-form";
 import { MaterialsPanel } from "@/components/admin/materials-panel";
+import { SessionExtensionPanel, type SessionExtensionRow } from "@/components/admin/session-extension-panel";
 import { Alert, Card, PageHeader, buttonSecondary } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { toLocale } from "@/lib/locale";
@@ -58,7 +59,7 @@ export default async function AdminSessionPage({ params }: { params: Promise<{ l
   const tc = await getTranslations("common");
 
   const supabase = await createClient();
-  const [sessionsResult, studentsResult, attendanceResult, materialsResult] = await Promise.all([
+  const [sessionsResult, studentsResult, attendanceResult, materialsResult, assignmentsResult] = await Promise.all([
     supabase.rpc("admin_list_sessions"),
     supabase
       .from("profiles")
@@ -78,6 +79,11 @@ export default async function AdminSessionPage({ params }: { params: Promise<{ l
       .order("created_at", { ascending: true })
       .limit(100)
       .returns<MaterialRow[]>(),
+    supabase
+      .from("assignments")
+      .select("id, title")
+      .eq("session_id", sessionId.data)
+      .returns<Array<{ id: string; title: string }>>(),
   ]);
 
   const session = ((sessionsResult.data ?? []) as AdminSessionRow[]).find((row) => row.id === sessionId.data);
@@ -88,7 +94,22 @@ export default async function AdminSessionPage({ params }: { params: Promise<{ l
     (attendanceResult.data ?? []).map((row) => [row.student_id, row.status]),
   ) as Record<string, AttendanceStatus>;
 
-  const hasError = Boolean(sessionsResult.error || studentsResult.error || attendanceResult.error);
+  const sessionAssignments = assignmentsResult.data ?? [];
+  const assignmentIds = sessionAssignments.map((row) => row.id);
+
+  const extensionsResult = assignmentIds.length
+    ? await supabase
+        .from("assignment_extensions")
+        .select(
+          "id, assignment_id, student_id, expires_at, note, created_at, profiles!assignment_extensions_student_id_fkey(full_name, username, student_code), assignments!assignment_extensions_assignment_id_fkey(title)",
+        )
+        .in("assignment_id", assignmentIds)
+        .returns<SessionExtensionRow[]>()
+    : { data: [] as SessionExtensionRow[], error: null };
+
+  const hasError = Boolean(
+    sessionsResult.error || studentsResult.error || attendanceResult.error || extensionsResult.error,
+  );
 
   return (
     <div className="space-y-6">
@@ -108,6 +129,13 @@ export default async function AdminSessionPage({ params }: { params: Promise<{ l
       {hasError ? <Alert>{tc("errorBody")}</Alert> : null}
 
       <AttendanceForm locale={locale} sessionId={session.id} students={students} existing={existing} />
+
+      <SessionExtensionPanel
+        locale={locale}
+        students={students}
+        extensions={extensionsResult.data ?? []}
+        fixedSessionId={session.id}
+      />
 
       <div className="space-y-3">
         <p className="caption-code">{t("assignmentsCaption")}</p>
