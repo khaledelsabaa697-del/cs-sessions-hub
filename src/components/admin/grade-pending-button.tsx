@@ -28,7 +28,7 @@ export function GradePendingButton({
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="assignment_id" value={assignmentId} />
         <button type="submit" disabled={pending || pendingCount === 0} aria-busy={pending} className={buttonPrimary}>
-          {pending ? t("gradingPending") : t("gradePending", { count: pendingCount })}
+          {pending ? t("gradingPending") : t("gradeNext")}
         </button>
         {state.status === "success" ? <Alert tone="success">{state.message}</Alert> : null}
         {state.status === "error" ? <Alert>{state.error}</Alert> : null}

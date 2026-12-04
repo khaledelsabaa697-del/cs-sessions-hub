@@ -228,7 +228,7 @@ export default async function AdminAssignmentPage({ params }: { params: Promise<
           <div className="flex flex-wrap items-center gap-2">
             {assignment.is_closed ? (
               <span className="rounded-full bg-rose-500/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-rose-700 dark:text-rose-300">
-                {t("closedLabel")}
+                {ta("closedLabel")}
               </span>
             ) : null}
             <span className="text-xs font-medium text-[var(--ink-muted)]">

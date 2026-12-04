@@ -673,6 +673,7 @@
       "gradingMock": "Mock grading is enabled (development only). No AI model is called.",
       "gradingMissing": "AI grading is not configured. Add AI_API_KEY and AI_BASE_URL to enable it, or grade manually.",
       "gradePending": "Grade {count} queued",
+      "gradeNext": "Grade next queued",
       "gradingPending": "Grading…",
       "nothingPending": "Nothing is waiting for grading right now.",
       "gradeResult": "Graded {graded}, failed {failed}. {remaining} still queued.",

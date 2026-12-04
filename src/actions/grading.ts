@@ -127,7 +127,8 @@ export async function gradePendingAction(
     return { status: "error", error: tr("errors.gradingNotConfigured") };
   }
 
-  const outcome = await gradePendingForAssignment(assignmentId.data, 3);
+  // One job per request keeps this server action inside the 60s function limit.
+  const outcome = await gradePendingForAssignment(assignmentId.data, 1);
 
   revalidatePath(`/${locale}/admin/assignments/${assignmentId.data}`);
   revalidatePath(`/${locale}/admin/assignments`);
