@@ -29,7 +29,8 @@ export const MAX_GRADING_ATTEMPTS = 3;
 const STALE_LOCK_MS = 5 * 60_000;
 // Keep the model budget safely below the 60s Vercel function limit so a slow
 // fallback fails cleanly instead of the worker being killed mid-run.
-const RUN_BUDGET_MS = 40_000;
+// 55s leaves a 5s buffer for DB writes before Vercel's 60s hard limit.
+const RUN_BUDGET_MS = 55_000;
 const QUEUE_STATUSES = [
   "pending",
   "queued",
@@ -522,7 +523,7 @@ async function runJob(
     allowPaid: settings.allowPaid,
     models,
     cooldowns,
-    maxModels: 6,
+    maxModels: 3,
   });
 
   if (plan.length === 0) {
@@ -559,7 +560,7 @@ async function runJob(
   const fallback = await runModelFallback<ModelCallResult>({
     plan,
     deadlineAt: Date.now() + RUN_BUDGET_MS,
-    maxModelAttempts: 2,
+    maxModelAttempts: 1,
     attempt: async (model): Promise<AttemptOutcome<ModelCallResult>> => {
       if (!model.isFree && !(allowPaid && model.id === selectedModel)) {
         return {
