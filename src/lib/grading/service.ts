@@ -27,7 +27,9 @@ import {
 
 export const MAX_GRADING_ATTEMPTS = 3;
 const STALE_LOCK_MS = 5 * 60_000;
-const RUN_BUDGET_MS = 120_000;
+// Keep the model budget safely below the 60s Vercel function limit so a slow
+// fallback fails cleanly instead of the worker being killed mid-run.
+const RUN_BUDGET_MS = 40_000;
 const QUEUE_STATUSES = [
   "pending",
   "queued",
