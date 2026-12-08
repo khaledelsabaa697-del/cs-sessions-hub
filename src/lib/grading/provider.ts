@@ -12,8 +12,9 @@ import type { PlanModel } from "./fallback-core";
 export { GradingError } from "./errors";
 export type { GradingFailure } from "./errors";
 
-const DEFAULT_MODEL = "kilo-auto/free";
-const DEFAULT_BASE_URL = "https://ai-gateway.kilo.ai/api/v1";
+const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_BASE_URL =
+  "https://generativelanguage.googleapis.com/v1beta/openai/";
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 export type ProviderConfig = {
@@ -33,20 +34,24 @@ function timeoutMs(): number {
 
 export function providerConfig(): ProviderConfig {
   const apiKey = (
+    process.env.GEMINI_API_KEY ??
     process.env.AI_API_KEY ??
     process.env.KILOCODE_API_KEY ??
     process.env.KILO_API_KEY ??
     ""
   ).trim();
   const baseUrl = (
+    process.env.GEMINI_BASE_URL ??
     process.env.AI_BASE_URL ??
     process.env.KILO_BASE_URL ??
     DEFAULT_BASE_URL
   ).trim();
-  const model = (process.env.AI_MODEL ?? "").trim() || DEFAULT_MODEL;
+  const model =
+    (process.env.GEMINI_MODEL ?? process.env.AI_MODEL ?? "").trim() ||
+    DEFAULT_MODEL;
   const mock =
     !apiKey &&
-    process.env.AI_MOCK === "1" &&
+    (process.env.GEMINI_MOCK === "1" || process.env.AI_MOCK === "1") &&
     process.env.NODE_ENV !== "production";
 
   return {
@@ -79,12 +84,13 @@ const RESPONSE_SCHEMA = {
     },
     issues: {
       type: "ARRAY",
-      description: "Concrete problems to fix, newest rubric order, max 6.",
+      description: "Up to 3 concrete, actionable problems to fix.",
       items: { type: "STRING" },
     },
     rubric_scores: {
       type: "ARRAY",
-      description: "Optional per-criterion scores, best effort.",
+      description: "Up to 10 per-criterion scores, when criteria are clear.",
+      maxItems: 10,
       items: {
         type: "OBJECT",
         properties: {

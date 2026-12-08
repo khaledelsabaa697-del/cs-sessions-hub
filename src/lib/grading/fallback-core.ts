@@ -18,7 +18,7 @@ export type PlanModel = {
 
 export type GradingMode = "auto_free" | "manual_free" | "manual_paid";
 
-export const AUTO_FREE_MODEL = "kilo-auto/free";
+export const AUTO_FREE_MODEL = "gemini-2.5-flash";
 
 export type PlanInput = {
   mode: GradingMode;

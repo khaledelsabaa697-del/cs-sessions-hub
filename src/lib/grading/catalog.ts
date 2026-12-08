@@ -1,12 +1,14 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+  parseGeminiCatalog,
   parseKiloCatalog,
   type CatalogModel,
 } from "./catalog-core";
 import type { GradingMode } from "./fallback-core";
 
-export const DEFAULT_MODELS_URL = "https://ai-gateway.kilo.ai/api/v1/models";
+export const DEFAULT_MODELS_URL =
+  "https://generativelanguage.googleapis.com/v1beta/models";
 const CATALOG_TTL_MS = 15 * 60_000;
 const MEMORY_TTL_MS = 60_000;
 const FETCH_TIMEOUT_MS = 12_000;
@@ -112,7 +114,7 @@ async function fetchCatalog(): Promise<CatalogModel[]> {
   }
 
   const payload: unknown = await response.json();
-  const models = parseKiloCatalog(payload);
+  const models = parseGeminiCatalog(payload);
   if (models.length === 0) {
     throw new Error("Model catalog did not contain any text models.");
   }

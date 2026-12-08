@@ -18,7 +18,7 @@ export const gradingResponseSchema = z.object({
   feedback_en: z.string().trim().min(1).max(500),
   feedback_ar: z.string().trim().max(500).optional().nullable(),
   issues: z.union([z.array(z.string()), z.string()]).optional().nullable(),
-  rubric_scores: z.array(rubricScoreSchema).max(3).optional().nullable(),
+  rubric_scores: z.array(rubricScoreSchema).max(10).optional().nullable(),
   rubric: z.array(rubricScoreSchema).max(12).optional().nullable(),
 });
 

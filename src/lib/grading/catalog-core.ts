@@ -109,3 +109,51 @@ export function parseKiloCatalog(payload: unknown): CatalogModel[] {
 
   return models;
 }
+
+/**
+ * Parse Google Gemini's model list (`GET /v1beta/models`) into CatalogModel.
+ * Gemini does not expose pricing; its free tier models are all treated as free
+ * here. Only text-generation models that support `generateContent` are kept.
+ */
+export function parseGeminiCatalog(payload: unknown): CatalogModel[] {
+  const root = asRecord(payload);
+  const rows = Array.isArray(root?.models) ? root.models : [];
+  const models: CatalogModel[] = [];
+
+  for (const raw of rows) {
+    const row = asRecord(raw);
+    if (!row) continue;
+
+    const name = typeof row.name === "string" ? row.name.trim() : "";
+    const id = name.replace(/^models\//, "").trim();
+    if (!id) continue;
+    if (!id.toLowerCase().includes("gemini")) continue;
+    if (id.toLowerCase().includes("embedding") || id.toLowerCase().includes("aqa")) continue;
+
+    const methods = asStringArray(row.supportedGenerationMethods);
+    if (!methods.includes("generateContent")) continue;
+
+    const displayName =
+      typeof row.displayName === "string" && row.displayName.trim()
+        ? row.displayName.trim()
+        : id;
+
+    models.push({
+      id,
+      displayName,
+      provider: "google",
+      isFree: true,
+      supportsJsonMode: true,
+      supportsStructured: false,
+      outputModalities: ["text"],
+      contextLength: asFiniteNumber(row.inputTokenLimit),
+      maxCompletionTokens: asFiniteNumber(row.outputTokenLimit),
+      pricingPrompt: 0,
+      pricingCompletion: 0,
+      pricingRequest: null,
+      available: true,
+    });
+  }
+
+  return models;
+}
