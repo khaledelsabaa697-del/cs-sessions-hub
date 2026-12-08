@@ -127,11 +127,29 @@ export function parseGeminiCatalog(payload: unknown): CatalogModel[] {
     const name = typeof row.name === "string" ? row.name.trim() : "";
     const id = name.replace(/^models\//, "").trim();
     if (!id) continue;
-    if (!id.toLowerCase().includes("gemini")) continue;
-    if (id.toLowerCase().includes("embedding") || id.toLowerCase().includes("aqa")) continue;
+    if (!id.toLowerCase().startsWith("gemini-")) continue;
+
+    const lowerId = id.toLowerCase();
+    const excluded = [
+      "tts",
+      "image",
+      "nano",
+      "robotics",
+      "computer-use",
+      "deep-research",
+      "antigravity",
+      "transcribe",
+      "lyria",
+      "omni",
+      "customtools",
+    ];
+    if (excluded.some((word) => lowerId.includes(word))) continue;
 
     const methods = asStringArray(row.supportedGenerationMethods);
     if (!methods.includes("generateContent")) continue;
+
+    // Gemini's free tier is the flash/lite family; pro models are paid.
+    const isFree = lowerId.includes("flash") || lowerId.includes("lite");
 
     const displayName =
       typeof row.displayName === "string" && row.displayName.trim()
@@ -142,7 +160,7 @@ export function parseGeminiCatalog(payload: unknown): CatalogModel[] {
       id,
       displayName,
       provider: "google",
-      isFree: true,
+      isFree,
       supportsJsonMode: true,
       supportsStructured: false,
       outputModalities: ["text"],
