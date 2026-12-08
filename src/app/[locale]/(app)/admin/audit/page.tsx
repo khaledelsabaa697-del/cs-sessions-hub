@@ -18,6 +18,7 @@ const ENTITY_TYPES = [
   "grading_settings",
   "app_settings",
   "auth_user",
+  "assignment_extensions",
 ];
 
 const ROLES = ["admin", "hr", "teacher"];
@@ -56,11 +57,38 @@ export default async function AdminAuditPage({
   if (role) query = query.eq("actor_role", role);
   if (entity) query = query.eq("entity_type", entity);
 
-  const { data, error } = await query.returns<AuditRow[]>();
+  const [logRes, sessionsRes, profilesRes, assignmentsRes] = await Promise.all([
+    query.returns<AuditRow[]>(),
+    supabase.from("sessions").select("id, title").returns<{ id: string; title: string }[]>(),
+    supabase
+      .from("profiles")
+      .select("id, display_name, username, full_name")
+      .returns<{ id: string; display_name: string; username: string; full_name: string }[]>(),
+    supabase.from("assignments").select("id, title").returns<{ id: string; title: string }[]>(),
+  ]);
+
+  const { data, error } = logRes;
 
   if (process.env.NODE_ENV !== "production" && error) {
     console.error("[admin/audit] staff_action_log query failed:", error.message);
   }
+
+  const sessionNames = Object.fromEntries(
+    (sessionsRes.data ?? []).map((s) => [s.id, s.title]),
+  );
+  const studentNames = Object.fromEntries(
+    (profilesRes.data ?? []).map((p) => [
+      p.id,
+      p.display_name || p.full_name || p.username || p.id,
+    ]),
+  );
+  const assignmentNames = Object.fromEntries(
+    (assignmentsRes.data ?? []).map((a) => [a.id, a.title]),
+  );
+
+  const hasError = Boolean(
+    error || sessionsRes.error || profilesRes.error || assignmentsRes.error,
+  );
 
   return (
     <AuditLogClient
@@ -69,7 +97,8 @@ export default async function AdminAuditPage({
       role={role}
       entity={entity}
       entityTypes={ENTITY_TYPES}
-      hasError={Boolean(error)}
+      hasError={hasError}
+      names={{ sessions: sessionNames, students: studentNames, assignments: assignmentNames }}
     />
   );
 }

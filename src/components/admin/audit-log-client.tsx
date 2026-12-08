@@ -36,9 +36,31 @@ export type AuditRow = {
   profiles: { display_name: string; username: string } | null;
 };
 
+export type NameMaps = {
+  sessions: Record<string, string>;
+  students: Record<string, string>;
+  assignments: Record<string, string>;
+};
+
 const initialState: RevertState = { status: "idle" };
 
-function changedFields(row: AuditRow): string[] {
+function resolveName(value: unknown, names: NameMaps): string | null {
+  if (typeof value !== "string") return null;
+  if (names.sessions[value]) return names.sessions[value];
+  if (names.students[value]) return names.students[value];
+  if (names.assignments[value]) return names.assignments[value];
+  return null;
+}
+
+function resolveField(key: string, value: unknown, names: NameMaps): string {
+  if (value === null || value === undefined) return "—";
+  if (typeof value === "object") return JSON.stringify(value);
+  const resolved = resolveName(value, names);
+  if (resolved) return resolved;
+  return String(value);
+}
+
+function changedFields(row: AuditRow, names: NameMaps): string[] {
   const oldData = row.old_data ?? {};
   const newData = row.new_data ?? {};
   const keys = new Set([...Object.keys(oldData), ...Object.keys(newData)]);
@@ -49,19 +71,45 @@ function changedFields(row: AuditRow): string[] {
     .map((key) => {
       const before = oldData[key];
       const after = newData[key];
-      const format = (value: unknown) => {
-        if (value === null || value === undefined) return "—";
-        if (typeof value === "object") return JSON.stringify(value);
-        return String(value);
-      };
-      return `${key}: ${format(before)} → ${format(after)}`;
+      return `${key}: ${resolveField(key, before, names)} → ${resolveField(key, after, names)}`;
     });
 }
 
-function targetLabel(row: AuditRow): string {
-  const data = row.new_data ?? row.old_data;
+function targetLabel(row: AuditRow, names: NameMaps): string {
+  const data = (row.new_data ?? row.old_data) as Record<string, unknown> | null;
+  if (row.entity_type === "sessions") {
+    return names.sessions[row.entity_id] ?? (typeof data?.title === "string" ? data.title : row.entity_id);
+  }
+  if (row.entity_type === "profiles") {
+    return (
+      names.students[row.entity_id] ??
+      (typeof data?.display_name === "string" ? data.display_name : null) ??
+      (typeof data?.full_name === "string" ? data.full_name : null) ??
+      (typeof data?.username === "string" ? data.username : null) ??
+      row.entity_id
+    );
+  }
+  if (row.entity_type === "assignments") {
+    return names.assignments[row.entity_id] ?? (typeof data?.title === "string" ? data.title : row.entity_id);
+  }
+  if (row.entity_type === "attendance") {
+    const session = (typeof data?.session_id === "string" ? names.sessions[data.session_id] ?? data.session_id : null);
+    const student = (typeof data?.student_id === "string" ? names.students[data.student_id] ?? data.student_id : null);
+    const parts = [student, session].filter(Boolean);
+    return parts.length ? parts.join(" · ") : row.entity_id;
+  }
+  if (row.entity_type === "assignment_extensions" || row.entity_type === "submissions") {
+    const student =
+      typeof data?.student_id === "string" ? names.students[data.student_id] ?? data.student_id : null;
+    const assignment =
+      typeof data?.assignment_id === "string"
+        ? names.assignments[data.assignment_id] ?? data.assignment_id
+        : null;
+    const parts = [student, assignment].filter(Boolean);
+    return parts.length ? parts.join(" · ") : row.entity_id;
+  }
   if (!data) return row.entity_id;
-  const candidate = data.title ?? data.username ?? data.full_name ?? data.reason;
+  const candidate = data.title ?? data.username ?? data.full_name ?? data.reason ?? data.key;
   return typeof candidate === "string" && candidate.trim() ? candidate : row.entity_id;
 }
 
@@ -72,6 +120,7 @@ export function AuditLogClient({
   entity,
   entityTypes,
   hasError,
+  names,
 }: {
   locale: string;
   rows: AuditRow[];
@@ -79,10 +128,12 @@ export function AuditLogClient({
   entity: string;
   entityTypes: string[];
   hasError: boolean;
+  names: NameMaps;
 }) {
   const t = useTranslations("admin.audit");
   const tr = useTranslations("roles");
   const router = useRouter();
+  const nameMaps = names ?? { sessions: {}, students: {}, assignments: {} };
 
   function updateFilter(key: "role" | "entity", value: string) {
     const params = new URLSearchParams();
@@ -176,9 +227,9 @@ export function AuditLogClient({
                       {row.entity_type}
                     </span>
                   </div>
-                  <p className="text-sm text-[var(--ink-soft)]">{targetLabel(row)}</p>
+                  <p className="text-sm text-[var(--ink-soft)]">{targetLabel(row, nameMaps)}</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {changedFields(row).map((field) => (
+                    {changedFields(row, nameMaps).map((field) => (
                       <span
                         key={field}
                         dir="ltr"
